@@ -1,0 +1,2184 @@
+{
+  "info": {
+    "name": "BantayEskwela API (Activity #4)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run top to bottom (Collection Runner). Import database.sql first. Set baseUrl if your folder name differs. For the still_inside test at any hour, set 'dismissal_time' => '00:00' in api/config.local.php."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/it304-3b-barba-shamie-dev/api"
+    },
+    {
+      "key": "newPupilNo",
+      "value": ""
+    },
+    {
+      "key": "newPupilId",
+      "value": ""
+    },
+    {
+      "key": "newGuardianUser",
+      "value": ""
+    },
+    {
+      "key": "newGuardianId",
+      "value": ""
+    },
+    {
+      "key": "logA",
+      "value": ""
+    },
+    {
+      "key": "logB",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health",
+      "item": [
+        {
+          "name": "GET health (db ok)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"db ok\", () => pm.expect(pm.response.json().db).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health.php"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rule: Only logged-in users can access (401)",
+      "item": [
+        {
+          "name": "FAIL: pupils without login -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "FAIL: wrong password -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"guard1\",\n  \"password\": \"wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: wrong HTTP method -> 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 405\", () => pm.response.to.have.status(405));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rule: Guards manage pupils and guardians",
+      "item": [
+        {
+          "name": "Log in as guard1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Role returned\", () => pm.expect(pm.response.json().role).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"guard1\",\n  \"password\": \"guard@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: list all pupils (guard sees everyone)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test(\"sees all 10 pupils\", () => pm.expect(j.total).to.eql(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: search 'Dela' finds 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"2 results\", () => pm.expect(pm.response.json().total).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?search=Dela",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Dela"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: pagination (3 per page, page 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test(\"3 rows, 4 pages\", () => { pm.expect(j.data.length).to.eql(3); pm.expect(j.total_pages).to.eql(4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?per_page=3&page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "3"
+                },
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: create pupil -> 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"newPupilNo\", \"T-\" + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"newPupilId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_number\": \"{{newPupilNo}}\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"Pupil\",\n  \"section\": \"3-Sampaguita\",\n  \"grade_level\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: duplicate pupil_number -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_number\": \"2026-0001\",\n  \"first_name\": \"Dup\",\n  \"last_name\": \"Pupil\",\n  \"section\": \"3-Sampaguita\",\n  \"grade_level\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: invalid grade_level -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_number\": \"X-1\",\n  \"first_name\": \"Bad\",\n  \"last_name\": \"Grade\",\n  \"section\": \"3-Sampaguita\",\n  \"grade_level\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: update pupil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"section changed\", () => pm.expect(pm.response.json().section).to.eql(\"4-Rosal\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id={{newPupilId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{newPupilId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"section\": \"4-Rosal\",\n  \"grade_level\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: add guardian + login for new pupil -> 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"newGuardianUser\", \"gtest\" + Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"newGuardianId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/guardians.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "guardians.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": \"{{newPupilId}}\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"Parent\",\n  \"contact_number\": \"09170000000\",\n  \"email\": \"test@example.com\",\n  \"username\": \"{{newGuardianUser}}\",\n  \"password\": \"guardian@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: guardian for a pupil that does not exist -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/guardians.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "guardians.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 99999,\n  \"first_name\": \"A\",\n  \"last_name\": \"B\",\n  \"contact_number\": \"0917\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: list guardians",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/guardians.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "guardians.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: delete guardian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/guardians.php?id={{newGuardianId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "guardians.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{newGuardianId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: delete pupil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id={{newPupilId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{newPupilId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: delete pupil again -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id={{newPupilId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{newPupilId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rule: Guards record entry/exit with the server's time; in/out must alternate",
+      "item": [
+        {
+          "name": "PASS: Ana (4) enters -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set(\"logA\", j.id);",
+                  "pm.test(\"SERVER time used, fake log_time ignored\", () => pm.expect(j.log_time.startsWith(\"2000\")).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 4,\n  \"log_type\": \"in\",\n  \"log_time\": \"2000-01-01 08:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: Ana enters again -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 4,\n  \"log_type\": \"in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: Sofia (8) exits without entering -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 8,\n  \"log_type\": \"out\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: invalid log_type -> 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 4,\n  \"log_type\": \"sideways\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: Ana exits -> 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"logB\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 4,\n  \"log_type\": \"out\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: Ana exits again -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 4,\n  \"log_type\": \"out\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: change IN to OUT (out,out) -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?id={{logA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{logA}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"log_type\": \"out\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: delete the IN, leaving a lone OUT -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?id={{logA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{logA}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: list logs for today's date filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"fake date not stored\", () => pm.expect(pm.response.json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?date=2000-01-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2000-01-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: filter logs by pupil (Juan, 4 logs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"4 logs\", () => pm.expect(pm.response.json().total).to.eql(4));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?pupil_id=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "pupil_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: delete the OUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?id={{logB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{logB}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: delete the IN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?id={{logA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{logA}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: guard reads daily status of all pupils",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/daily_status.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "daily_status.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "FAIL: guard cannot use teacher's still_inside -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/still_inside.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "still_inside.php"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rule: Teachers see only their own section + still-inside list",
+      "item": [
+        {
+          "name": "Log in as teacher1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Role returned\", () => pm.expect(pm.response.json().role).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"teacher1\",\n  \"password\": \"teacher@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: teacher sees only own section",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test(\"4 pupils, all 3-Sampaguita\", () => { pm.expect(j.total).to.eql(4); j.data.forEach(p => pm.expect(p.section).to.eql(\"3-Sampaguita\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: teacher opens a pupil in own section",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: teacher opens pupil of another section -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: teacher records entry -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 4,\n  \"log_type\": \"in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: teacher creates pupil -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_number\": \"Z-1\",\n  \"first_name\": \"No\",\n  \"last_name\": \"Way\",\n  \"section\": \"3-Sampaguita\",\n  \"grade_level\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: teacher opens guardians -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/guardians.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "guardians.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: teacher reads gate logs of own section only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.response.json().data.forEach(l => pm.expect(l.section).to.eql(\"3-Sampaguita\"));",
+                  "pm.test(\"only own section\", () => true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?per_page=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: still inside after dismissal + 30 min",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test(\"cutoff_reached is a boolean\", () => pm.expect(j.cutoff_reached).to.be.a(\"boolean\"));",
+                  "if (j.cutoff_reached) pm.test(\"only own section, Maria and Pedro still inside\", () => { j.pupils.forEach(p => pm.expect(p.section).to.eql(\"3-Sampaguita\")); pm.expect(j.count).to.eql(2); });",
+                  "else pm.test(\"before cut-off the list is empty\", () => pm.expect(j.pupils.length).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/still_inside.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "still_inside.php"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rule: Guardians see only their own children",
+      "item": [
+        {
+          "name": "Log in as guardian1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Role returned\", () => pm.expect(pm.response.json().role).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"guardian1\",\n  \"password\": \"guardian@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PASS: guardian sees own 2 children",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"2 children\", () => pm.expect(pm.response.json().total).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: guardian opens own child (Bea 6)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id=6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: guardian opens another pupil (Maria 2) -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: guardian reads another child's logs -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?pupil_id=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "pupil_id",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PASS: guardian sees time in / time out for today",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "pm.test(\"2 children with time_in and time_out\", () => { pm.expect(j.data.length).to.eql(2); j.data.forEach(p => { pm.expect(p.time_in).to.not.be.null; pm.expect(p.time_out).to.not.be.null; pm.expect(p.status).to.eql(\"left\"); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/daily_status.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "daily_status.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: guardian reads only own children's logs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.response.json().data.forEach(l => pm.expect([1,6]).to.include(l.pupil_id));",
+                  "pm.test(\"only pupils 1 and 6\", () => true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php?per_page=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: guardian records entry -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gate_logs.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gate_logs.php"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pupil_id\": 1,\n  \"log_type\": \"in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FAIL: guardian deletes pupil -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pupils.php?id=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pupils.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FAIL: guardian uses still_inside -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/still_inside.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "still_inside.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "PASS: log out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "FAIL: after logout -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth.php",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth.php"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
